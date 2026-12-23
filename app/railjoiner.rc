@@ -1,0 +1,35 @@
+// Windows resources for Railjoiner's programs: the application manifest, the
+// icon and the version Explorer shows under Properties, Details.
+// rj-version.h, made from VERSION by windows.mk, gives RJ_VERSION ("0.1.0")
+// and RJ_VERSION_NUM (0,1,0,0).
+#include <winuser.h>
+#include "rj-version.h"
+
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "railjoiner.manifest"
+
+// The only icon, so Explorer and the Start menu take it; its ID is
+// IDI_APPLICATION's, which webview loads for the window's own icon.
+32512 ICON "railjoiner.ico"
+
+1 VERSIONINFO
+FILEVERSION RJ_VERSION_NUM
+PRODUCTVERSION RJ_VERSION_NUM
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Railjoiner"
+      VALUE "FileVersion", RJ_VERSION
+      VALUE "LegalCopyright", "Copyright (c) 2026 David Bridgham, MIT License"
+      VALUE "ProductName", "Railjoiner"
+      VALUE "ProductVersion", RJ_VERSION
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

@@ -1,0 +1,46 @@
+#!/bin/sh
+# Windows: runs the window's self-tests (module, layout, venue, part, the window's habits, and its page crashing), as
+# tools/selftest does on Linux, from MSYS2's UCRT64 shell. Each runs on a
+# desktop of its own (build/selftest-win.exe), so nothing shows on the
+# person's screen and their typing cannot reach the window. --selftest sets
+# its own scratch settings folder.
+#
+# WebView2's profile: webview 0.12's built-in loader always keeps it in
+# %APPDATA%\<the program's file name>, and pays no heed to
+# WEBVIEW2_USER_DATA_FOLDER. So the tests run a copy of the program under a
+# name of their own, and that copy's profile is removed afterwards; the one
+# the person's own Railjoiner uses is left alone.
+#
+# A window on a desktop of its own is never seen, so Chromium would slow its
+# timers and drawing as it does for a hidden window; the tests' fixed waits
+# then fall short. These switches keep it running as if in view.
+export WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--disable-features=CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows"
+cd "$(dirname "$0")/.." || exit 1
+name="railjoiner-selftest-$$.exe"
+bin=$(mktemp -d)
+cp build/railjoiner.exe "$bin/$name"
+profile="$(cygpath -u "$APPDATA")/$name"
+cleanup() {
+  rm -rf "$bin"
+  # The browser's processes may hold the profile for a moment after the end.
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    rm -rf "$profile" 2>/dev/null
+    [ -e "$profile" ] || break
+    sleep 1
+  done
+  [ -e "$profile" ] && echo "could not remove $(cygpath -w "$profile")"
+}
+trap cleanup EXIT
+status=0
+for t in design layout venue part window crash; do
+  out=$(build/selftest-win.exe 300 "$(cygpath -w "$bin/$name")" --selftest --$t 2>&1 |
+        tr -d '\r' | grep '^REPORT')
+  if [ -z "$out" ]; then echo "$t: no report"; status=1; continue; fi
+  if echo "$out" | grep -q '"error":'; then
+    echo "$t: $(echo "$out" | grep -o '"error":"[^"]*"')"; status=1; continue
+  fi
+  bad=$(echo "$out" | sed 's/"png[A-Za-z]*":"[^"]*",\{0,1\}//g' |
+        grep -o '"[A-Za-z]*":\(false\|null\)[,}]' | sed 's/[,}]$//' | tr '\n' ' ')
+  echo "$t: ${bad:-all true}"
+done
+exit $status

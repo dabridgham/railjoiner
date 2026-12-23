@@ -1,0 +1,28 @@
+# XTrackCAD source: GPL, kept locally for reference only
+/upstream/
+
+# Longer messages to Claude
+/msgs/
+
+# The user's own test modules
+/modules/
+
+# Modules taken from the Altoona show plan, for testing
+/altoona/
+
+# Build output
+/build/
+*.tmp
+*.o
+*.so
+*.import.scm
+*.link
+prototypes/webview-spike/spike
+prototypes/webview-spike/app.c
+prototypes/webview-spike/spike.c
+
+# Generated templates
+*-template.pdf
+
+# Claude Code settings for this machine only
+/.claude/

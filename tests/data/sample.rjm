@@ -1,0 +1,27 @@
+(module
+  (format-version 1)
+  (id "4f1c0e5a9b7d4c3e8a6f2d1b0c9e7a55")
+  (name "Sample junction")
+  (owner "Example Owner")
+  (revision 3)
+  (units inch)
+  (standard free-mon)
+  (mss crossover)
+  (section
+    (name "main")
+    (outline (0.0 0.0) (48.0 0.0) (48.0 24.0) (0.0 24.0))
+    (straight
+      (id 1)
+      (end (pos 0.0 12.0) (angle 270.0))
+      (end (pos 48.0 12.0) (angle 90.0) (to 2)))
+    (cornu
+      (id 2)
+      (end (pos 48.0 12.0) (angle 270.0) (to 1))
+      (end (pos 96.0 18.5) (angle 75.0) (radius 36.0) (center 61.25 -16.125))))
+  (section
+    (name "east")
+    (outline (48.0 0.0) (96.0 0.0) (96.0 24.0) (48.0 24.0)))
+  (joint (sections "main" "east") (line (48.0 0.0) (48.0 24.0)))
+  (endplate (name "A") (section "main") (pos 0.0 12.0) (angle 270.0))
+  (endplate (name "B") (section "east") (pos 96.0 18.5) (angle 75.0))
+  (added-by-a-later-version (with "nested" (values 1 2.5 #t))))

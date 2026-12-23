@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Railjoiner's own files, so they show its icon and open in it. Each is
+     text, an S-expression, so a text editor can open them too. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-railjoiner-module">
+    <comment>Railjoiner module</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="railjoiner"/>
+    <glob pattern="*.rjm"/>
+  </mime-type>
+  <mime-type type="application/x-railjoiner-layout">
+    <comment>Railjoiner layout</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="railjoiner"/>
+    <glob pattern="*.rjl"/>
+  </mime-type>
+  <mime-type type="application/x-railjoiner-venue">
+    <comment>Railjoiner venue</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="railjoiner"/>
+    <glob pattern="*.rjv"/>
+  </mime-type>
+  <mime-type type="application/x-railjoiner-parts">
+    <comment>Railjoiner parts file</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="railjoiner"/>
+    <glob pattern="*.rjp"/>
+  </mime-type>
+</mime-info>

@@ -1,0 +1,33 @@
+#!/bin/sh
+# Windows: checks that Railjoiner's programs open, save and list files under
+# a folder whose name is not ASCII, from MSYS2's UCRT64 shell (`make
+# utf8check`). The folder and its first files are made here, and what the
+# program makes is looked for here, by their true names, as Explorer would
+# show them.
+#
+#   tools/utf8-check PROGRAM...   each built from tools/utf8-check.scm
+cd "$(dirname "$0")/.." || exit 1
+status=0
+for prog in "$@"; do
+  echo "$prog:"
+  top=$(mktemp -d)
+  dir="$top/Gare de l'Est – essai"
+  mkdir "$dir"
+  cp tests/data/sample.rjm "$dir/Château d'eau.rjm"
+  cp tests/data/module.xtc "$dir/Gare – nord.xtc"
+  "$prog" "$(cygpath -w "$top")" "$(cygpath -w "$PWD/tests/data")" | tr -d '\r' || status=1
+  for f in "Château d'eau.rjm" "Copie – été.rjm"; do
+    if [ -f "$dir/$f" ] && [ "$(sha256sum < tests/data/sample.rjm)" = "$(sha256sum < "$dir/$f")" ]
+    then echo "ok   $f is there, written whole"
+    else echo "FAIL $f is not there as written"; status=1; fi
+  done
+  if [ -d "$dir/Dépôt" ]; then echo "ok   Dépôt is there"
+  else echo "FAIL Dépôt is not there"; status=1; fi
+  extra=$(ls -A "$dir" | grep -vxF -e "Château d'eau.rjm" -e "Copie – été.rjm" \
+            -e "Gare – nord.xtc" -e "Dépôt")
+  if [ -n "$extra" ]; then echo "FAIL also made: $(echo "$extra" | tr '\n' ' ')"; status=1; fi
+  beside=$(ls -A "$top" | grep -vxF "Gare de l'Est – essai")
+  if [ -n "$beside" ]; then echo "FAIL also made beside it: $(echo "$beside" | tr '\n' ' ')"; status=1; fi
+  rm -rf "$top"
+done
+exit $status

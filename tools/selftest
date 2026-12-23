@@ -1,0 +1,21 @@
+#!/bin/sh
+# Runs the window's self-tests (module, layout, venue, part, the window's habits, and its page crashing) on a virtual display,
+# so nothing shows on the person's screen and their typing cannot reach the
+# window. Prints, for each, the checks that came out false or empty; the
+# venue test reports some false values as data (a room is no obstruction).
+# Needs xvfb-run (Debian package xvfb).
+cd "$(dirname "$0")/.." || exit 1
+status=0
+for t in design layout venue part window crash; do
+  out=$(timeout 300 \
+        xvfb-run -a -s "-screen 0 1600x1000x24" ./railjoiner --selftest --$t 2>&1 |
+        grep '^REPORT')
+  if [ -z "$out" ]; then echo "$t: no report"; status=1; continue; fi
+  if echo "$out" | grep -q '"error":'; then
+    echo "$t: $(echo "$out" | grep -o '"error":"[^"]*"')"; status=1; continue
+  fi
+  bad=$(echo "$out" | sed 's/"png[A-Za-z]*":"[^"]*",\{0,1\}//g' |
+        grep -o '"[A-Za-z]*":\(false\|null\)[,}]' | sed 's/[,}]$//' | tr '\n' ' ')
+  echo "$t: ${bad:-all true}"
+done
+exit $status

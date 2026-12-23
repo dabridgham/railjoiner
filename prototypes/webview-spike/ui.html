@@ -1,0 +1,226 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Module spike</title>
+<style>
+  :root { --bg:#f4f2ed; --paper:#fffdf8; --ink:#23262b; --mut:#6b7078; --line:#d8d4ca; --accent:#b4432a; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font:14px/1.4 system-ui, sans-serif; overflow:hidden; }
+  #app { display:flex; flex-direction:column; height:100%; }
+  header { display:flex; gap:12px; align-items:center; padding:8px 14px;
+    border-bottom:1px solid var(--line); background:var(--paper); }
+  h1 { font-size:15px; margin:0; font-weight:600; }
+  #status { color:var(--mut); margin-left:auto; font-variant-numeric:tabular-nums; }
+  button { font:inherit; padding:4px 12px; border:1px solid var(--line);
+    border-radius:6px; background:#fff; color:var(--ink); }
+  button:hover { border-color:var(--ink); }
+  canvas { flex:1; min-height:0; display:block; width:100%; background:var(--paper); touch-action:none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 id="title">Loading</h1>
+    <button id="fit">Fit</button>
+    <button id="pdfBtn">Export 1:1 PDF</button>
+    <span id="status"></span>
+  </header>
+  <canvas id="c"></canvas>
+</div>
+<script>
+"use strict";
+const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+const statusEl = document.getElementById("status");
+let model = null, view = {s: 10, ox: 0, oy: 0}, drag = null, pan = null, hover = null;
+const curves = new Map();          // cornu index -> polyline override
+const HANDLE_PX = 7;
+
+function bounds() {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const p of model.polys) for (let i = 0; i < p.p.length; i += 2) {
+    x0 = Math.min(x0, p.p[i]); x1 = Math.max(x1, p.p[i]);
+    y0 = Math.min(y0, p.p[i+1]); y1 = Math.max(y1, p.p[i+1]);
+  }
+  return {x0, y0, x1, y1};
+}
+
+function resize() {
+  const r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  canvas.width = r.width * d; canvas.height = r.height * d;
+  draw();
+}
+
+function fit() {
+  const b = bounds(), r = canvas.getBoundingClientRect();
+  view.s = 0.92 * Math.min(r.width / (b.x1 - b.x0), r.height / (b.y1 - b.y0));
+  view.ox = (r.width - view.s * (b.x0 + b.x1)) / 2;
+  view.oy = (r.height + view.s * (b.y0 + b.y1)) / 2;
+  draw();
+}
+
+const sx = x => view.ox + x * view.s, sy = y => view.oy - y * view.s;
+const wx = x => (x - view.ox) / view.s, wy = y => (view.oy - y) / view.s;
+
+function polyPath(g, p) {
+  g.beginPath(); g.moveTo(sx(p[0]), sy(p[1]));
+  for (let i = 2; i < p.length; i += 2) g.lineTo(sx(p[i]), sy(p[i+1]));
+  g.stroke();
+}
+
+function draw() {
+  if (!model) return;
+  const d = window.devicePixelRatio || 1, g = ctx;
+  g.setTransform(d, 0, 0, d, 0, 0);
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  g.lineCap = g.lineJoin = "round";
+  const edited = new Set();
+  curves.forEach((_, i) => edited.add(model.cornus[i].id));
+  for (const p of model.polys) {
+    if (p.k === "c" && edited.has(p.id)) continue;
+    g.strokeStyle = p.k === "d" ? "#a9a397" : "#23262b";
+    g.lineWidth = p.k === "d" ? 1 : 1.75;
+    polyPath(g, p.p);
+  }
+  g.strokeStyle = "#b4432a"; g.lineWidth = 2.25;
+  curves.forEach(c => polyPath(g, c.p));
+  g.fillStyle = "#6b7078"; g.textBaseline = "bottom";
+  for (const t of model.texts) {
+    g.font = Math.max(9, t.s * view.s / 72) + "px system-ui, sans-serif";
+    g.fillText(t.t, sx(t.x), sy(t.y));
+  }
+  model.cornus.forEach((c, i) => {
+    for (const e of [0, 1]) {
+      const x = c.ends[e*2], y = c.ends[e*2+1];
+      const on = (drag && drag.i === i && drag.e === e) || (hover && hover.i === i && hover.e === e);
+      g.beginPath(); g.arc(sx(x), sy(y), on ? HANDLE_PX : 4, 0, 7);
+      g.fillStyle = on ? "#b4432a" : "#fffdf8"; g.fill();
+      g.strokeStyle = "#b4432a"; g.lineWidth = 1.5; g.stroke();
+    }
+  });
+}
+
+function pick(px, py) {
+  let best = null, bestD = 12;
+  model.cornus.forEach((c, i) => {
+    for (const e of [0, 1]) {
+      const d = Math.hypot(sx(c.ends[e*2]) - px, sy(c.ends[e*2+1]) - py);
+      if (d < bestD) { bestD = d; best = {i, e}; }
+    }
+  });
+  return best;
+}
+
+let pending = null, busy = false, stats = {n: 0, us: 0, max: 0, fail: 0};
+
+async function pump() {
+  if (busy || !pending) return;
+  busy = true;
+  const {i} = pending; pending = null;
+  const c = model.cornus[i];
+  const r = await window.rpcSolve(i, c.ends[0], c.ends[1], c.ends[2], c.ends[3]);
+  busy = false;
+  if (r.ok) {
+    curves.set(i, r);
+    stats.n++; stats.us += r.us; stats.max = Math.max(stats.max, r.us);
+    statusEl.textContent = `length ${r.length.toFixed(3)} in   min radius ` +
+      `${r.minRadius ? r.minRadius.toFixed(2) + " in" : "straight"}   solve ${(r.us/1000).toFixed(2)} ms`;
+  } else {
+    stats.fail++;
+    statusEl.textContent = "no solution for this position";
+  }
+  draw();
+  pump();
+}
+
+canvas.addEventListener("pointerdown", ev => {
+  const r = canvas.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  const h = pick(x, y);
+  canvas.setPointerCapture(ev.pointerId);
+  if (h) drag = h; else pan = {x: ev.clientX, y: ev.clientY};
+});
+canvas.addEventListener("pointermove", ev => {
+  const r = canvas.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  if (drag) {
+    const c = model.cornus[drag.i];
+    c.ends[drag.e*2] = wx(x); c.ends[drag.e*2+1] = wy(y);
+    pending = {i: drag.i}; pump(); draw();
+  } else if (pan) {
+    view.ox += ev.clientX - pan.x; view.oy += ev.clientY - pan.y;
+    pan = {x: ev.clientX, y: ev.clientY}; draw();
+  } else {
+    const h = pick(x, y);
+    if (JSON.stringify(h) !== JSON.stringify(hover)) { hover = h; draw(); }
+  }
+});
+addEventListener("pointerup", () => { drag = null; pan = null; draw(); });
+canvas.addEventListener("wheel", ev => {
+  ev.preventDefault();
+  const r = canvas.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  const f = Math.exp(-ev.deltaY * 0.0015), wxv = wx(x), wyv = wy(y);
+  view.s *= f; view.ox = x - wxv * view.s; view.oy = y + wyv * view.s;
+  draw();
+}, {passive: false});
+
+document.getElementById("fit").onclick = fit;
+document.getElementById("pdfBtn").onclick = async () => {
+  const r = await window.rpcExportPdf();
+  statusEl.textContent = `Wrote ${r.pages} page PDF: ${r.path}. Print at 100% / actual size.`;
+};
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function selftest() {
+  const r = canvas.getBoundingClientRect();
+  const out = {cornus: model.cornus.length, polys: model.polys.length,
+               canvas: [canvas.width, canvas.height], dpr: window.devicePixelRatio};
+  let nonblank = 0;
+  const img = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  for (let i = 3; i < img.length; i += 4) if (img[i]) nonblank++;
+  out.nonblankPixels = nonblank;
+  // Prefer a real, curved easement well inside the window.
+  let idx = 0, bestLen = 0;
+  model.cornus.forEach((c, i) => {
+    const l = Math.hypot(c.ends[2]-c.ends[0], c.ends[3]-c.ends[1]);
+    if (l > bestLen) { bestLen = l; idx = i; }
+  });
+  const c = model.cornus[idx], x0 = sx(c.ends[2]), y0 = sy(c.ends[3]);
+  const fire = (t, x, y) => canvas.dispatchEvent(new PointerEvent(t,
+    {clientX: x + r.left, clientY: y + r.top, pointerId: 1, bubbles: true, isPrimary: true}));
+  canvas.setPointerCapture = () => {};
+  fire("pointerdown", x0, y0);
+  out.grabbed = !!drag;
+  const t0 = performance.now();
+  for (let i = 1; i <= 120; i++) {
+    fire("pointermove", x0 + 40 * Math.sin(i / 19), y0 + 30 * (1 - Math.cos(i / 13)));
+    await sleep(8);
+  }
+  while (busy || pending) await sleep(4);
+  dispatchEvent(new PointerEvent("pointerup", {bubbles: true}));
+  out.dragMs = Math.round(performance.now() - t0);
+  out.solves = stats.n; out.failed = stats.fail;
+  out.meanSolveUs = stats.n ? Math.round(stats.us / stats.n) : 0;
+  out.maxSolveUs = stats.max;
+  out.pdf = await window.rpcExportPdf();
+  out.userAgent = navigator.userAgent;
+  out.png = canvas.toDataURL("image/png");
+  await window.rpcReport(out);
+  await sleep(3500);
+  await window.rpcQuit();
+}
+
+(async () => {
+  model = await window.rpcModel();
+  document.getElementById("title").textContent = model.title || "Untitled";
+  addEventListener("resize", resize);
+  resize(); fit();
+  statusEl.textContent = `${model.cornus.length} Cornu curves. Drag a red handle; drag to pan; wheel to zoom.`;
+  if (window.SPIKE_MODE === "selftest") selftest();
+})().catch(e => {
+  statusEl.textContent = "Startup failed: " + e;
+  if (window.rpcReport) window.rpcReport(String(e)).then(() => window.rpcQuit());
+});
+</script>
+</body>
+</html>

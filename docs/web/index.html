@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Railjoiner: design model railroad modules and plan shows</title>
+<meta name="description" content="Railjoiner is a free program for designing Free-moN model railroad modules and planning show layouts from them, for Windows and Linux.">
+<link rel="icon" href="railjoiner.svg">
+<style>
+:root { --ink: #222; --mut: #666; --line: #ddd; --paper: #fffdf8; --blue: #1a5fb4; }
+* { box-sizing: border-box; }
+body { font-family: system-ui, sans-serif; color: var(--ink); background: var(--paper);
+       max-width: 62rem; margin: 0 auto; padding: 0 1.5rem 3rem; line-height: 1.55; }
+a { color: var(--blue); }
+header { display: flex; align-items: center; gap: 1.5rem; padding: 3rem 0 1.5rem; }
+header img { width: 7rem; height: 7rem; flex: none; }
+h1 { font-size: 2.6rem; line-height: 1.1; margin: 0 0 0.4rem; }
+header p { font-size: 1.2rem; margin: 0; max-width: 34em; }
+h2 { font-size: 1.3rem; margin: 0 0 0.4rem; }
+.get { display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 0.5rem 0 0.6rem; }
+.get a { display: block; background: var(--ink); color: #fff; text-decoration: none;
+         padding: 0.7rem 1.3rem; border-radius: 6px; font-weight: 600; }
+.get a:hover, .get a:focus-visible { background: var(--blue); }
+.get small { display: block; font-weight: 400; opacity: 0.8; }
+.note { color: var(--mut); font-size: 0.93rem; margin: 0; }
+section { display: grid; grid-template-columns: 2fr 3fr; gap: 2rem; align-items: center;
+          border-top: 1px solid var(--line); margin-top: 2.5rem; padding-top: 2.5rem; }
+section img { width: 100%; height: auto; display: block; border: 1px solid var(--line);
+              border-radius: 6px; }
+section p { margin: 0 0 0.7rem; }
+.plain { display: block; }
+.plain p { max-width: 44rem; }
+.plain h2 { margin-top: 1.6rem; }
+.plain h2:first-child { margin-top: 0; }
+footer { border-top: 1px solid var(--line); margin-top: 2.5rem; padding-top: 1rem;
+         color: var(--mut); font-size: 0.9rem; }
+@media (max-width: 44rem) {
+  header { flex-direction: column; align-items: flex-start; padding-top: 2rem; }
+  header img { width: 5rem; height: 5rem; }
+  section { grid-template-columns: 1fr; gap: 1.2rem; }
+}
+</style>
+</head>
+<body>
+<header>
+<img src="railjoiner.svg" alt="">
+<div>
+<h1>Railjoiner</h1>
+<p>Design model railroad modules, then join them into a layout for a show.
+Free, for Windows and Linux.</p>
+</div>
+</header>
+
+<div class="get">
+<a href="railjoiner-setup.exe">Download for Windows<small>Windows 11</small></a>
+<a href="railjoiner_amd64.deb">Download for Linux<small>Debian 13 and later</small></a>
+</div>
+<p class="note">Windows may warn that it does not know the program.
+<a href="manual/getting-started.html">Getting started</a> says what to do, and
+how to install on Linux.</p>
+
+<section>
+<div>
+<h2>Design a module</h2>
+<p>Draw the benchwork and track, then set the sizes that matter. The rest
+follows when you change your mind.</p>
+<p>Turnouts are drawn the way they are laid by hand: run one track off another
+and Railjoiner shows the frog number, rails, points and ties.</p>
+<p>It checks the module against the Free-moN standard as you go, and points
+things out without stopping you.</p>
+</div>
+<a href="manual/tutorial-module.html"><img src="manual/images/first-turnout.png" width="1440" height="900"
+ alt="A turnout drawn to scale in Railjoiner, marked with its frog number"></a>
+</section>
+
+<section>
+<div>
+<h2>Plan a show</h2>
+<p>Bring in everyone's modules and drag them together. They turn and line up
+their tracks as they meet.</p>
+<p>Draw the room, and Railjoiner measures the narrow aisles, finds the open
+ends and lists who is bringing what.</p>
+<p>Print the whole plan on one sheet for setup day.</p>
+</div>
+<a href="manual/tutorial-layout.html"><img src="manual/images/show-placed.png" width="1440" height="900"
+ alt="Four modules joined in a hall, with a narrow aisle beside a pillar measured"></a>
+</section>
+
+<section class="plain">
+<h2>Works with what you have</h2>
+<p>Railjoiner reads and writes XTrackCAD files, so a group can plan together
+whichever program each person uses. Module outlines also export as DXF, for
+cutting benchwork on a CNC router.</p>
+<h2>It is early yet</h2>
+<p>Railjoiner is new and still changing. It covers N scale and the Free-moN
+standard for now. Keep copies of the files you care about.</p>
+<p>If something goes wrong, or you have an idea,
+<a href="https://github.com/dabridgham/railjoiner/issues">please say so on GitHub</a>. A Mac version will come as soon as someone
+wants it, so ask there if you do.</p>
+<h2>Learn how</h2>
+<p>Start with <a href="manual/tutorial-module.html">your first module</a> or
+<a href="manual/tutorial-layout.html">planning a show</a>, or see
+<a href="manual/index.html">the whole manual</a>. It is also built into the
+program: press F1.</p>
+</section>
+
+<footer>&copy; 2026 David Bridgham &middot; Open source, under the MIT license:
+<a href="https://github.com/dabridgham/railjoiner">the source on GitHub</a></footer>
+</body>
+</html>

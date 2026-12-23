@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Railjoiner
+GenericName=Model Railroad CAD
+Comment=Design model railroad modules and plan show layouts from them
+Exec=railjoiner %f
+Icon=railjoiner
+Terminal=false
+Categories=Graphics;Engineering;
+Keywords=railroad;railway;model;track;module;layout;Free-moN;XTrackCAD;
+MimeType=application/x-railjoiner-module;application/x-railjoiner-layout;application/x-railjoiner-venue;application/x-railjoiner-parts;
+StartupWMClass=railjoiner

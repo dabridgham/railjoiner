@@ -1,0 +1,22 @@
+#!/bin/sh
+# Takes the manual's pictures into docs/manual/images: the window runs
+# docs/manual/shots/shots.js on a virtual display the window's size, and
+# each scene is saved with ImageMagick's import. A one-off, as make-icons
+# is: the pictures are committed, so building needs none of this. Needs
+# xvfb-run, ImageMagick and pdftoppm (poppler-utils), and make app first.
+# Each picture is then cut to 256 colours, which looks the same and halves
+# it: they are built into the program.
+cd "$(dirname "$0")/.." || exit 1
+mkdir -p docs/manual/images
+# A home of its own, holding what the tutorials save: the printed sheet is
+# made a picture from there.
+home=$(mktemp -d)
+mkdir -p "$home/Modules" "$home/Venues"
+HOME=$home timeout 300 \
+  xvfb-run -a -s "-screen 0 1440x900x24" \
+  build/railjoiner --shots docs/manual/shots/shots.js docs/manual/images 2>&1 |
+  grep -v '^MESA\|DRI3'
+pdftoppm -png -scale-to 1100 -singlefile "$home/Spring show.pdf" docs/manual/images/show-sheet
+for f in docs/manual/images/*.png; do
+  magick "$f" -strip -dither None -colors 256 -define png:exclude-chunks=date,time "PNG8:$f"
+done

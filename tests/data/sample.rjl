@@ -1,0 +1,27 @@
+(layout
+  (format-version 1)
+  (name "Sample layout")
+  (hall (0.0 0.0) (600.0 0.0) (600.0 300.0) (0.0 300.0))
+  (module
+    (format-version 1)
+    (id "a1")
+    (name "Four foot")
+    (revision 2)
+    (units inch)
+    (standard free-mon)
+    (section (name "main"))
+    (endplate (name "A") (section "main") (pos 0.0 12.0) (angle 270.0))
+    (endplate (name "B") (section "main") (pos 48.0 12.0) (angle 90.0)))
+  (place
+    (instance "first")
+    (module "a1")
+    (revision 2)
+    (pos 0.0 0.0)
+    (angle 0.0))
+  (place
+    (instance "second")
+    (module "a1")
+    (revision 2)
+    (pos 48.0 0.0)
+    (angle 0.0))
+  (connect (from "first" "B") (to "second" "A")))

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<g transform="translate(128 128) rotate(-35) scale(0.9)">
+<rect x="-112.3" y="-70.0" width="28" height="140" rx="5" fill="#e8452c" stroke="#1f2329" stroke-width="3"/>
+<rect x="-73.0" y="-70.0" width="28" height="140" rx="5" fill="#f39c12" stroke="#1f2329" stroke-width="3"/>
+<rect x="-33.7" y="-70.0" width="28" height="140" rx="5" fill="#27ae60" stroke="#1f2329" stroke-width="3"/>
+<rect x="5.7" y="-70.0" width="28" height="140" rx="5" fill="#17a2b8" stroke="#1f2329" stroke-width="3"/>
+<rect x="45.0" y="-70.0" width="28" height="140" rx="5" fill="#2e86de" stroke="#1f2329" stroke-width="3"/>
+<rect x="84.3" y="-70.0" width="28" height="140" rx="5" fill="#8e44ad" stroke="#1f2329" stroke-width="3"/>
+<rect x="-122.0" y="-46.0" width="244.0" height="20" rx="3" fill="#5d6875" stroke="#1f2329" stroke-width="4"/>
+<rect x="-122.0" y="26.0" width="244.0" height="20" rx="3" fill="#5d6875" stroke="#1f2329" stroke-width="4"/>
+<rect x="-15.0" y="-51.0" width="30" height="30" rx="6" fill="#ffd21f" stroke="#1f2329" stroke-width="4"/>
+<path d="M0 -44.0 V-28.0" stroke="#1f2329" stroke-width="3"/>
+<rect x="-15.0" y="21.0" width="30" height="30" rx="6" fill="#ffd21f" stroke="#1f2329" stroke-width="4"/>
+<path d="M0 28.0 V44.0" stroke="#1f2329" stroke-width="3"/>
+</g>
+</svg>

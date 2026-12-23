@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Linked into Railjoiner's Windows programs (app/railjoiner.rc).
+
+     activeCodePage UTF-8: Chicken on MinGW opens files through the C
+     runtime's ANSI calls, which read a path in the process's code page.
+     Railjoiner's strings are UTF-8, so without this a path holding any
+     non-ASCII character could not be opened or saved. Needs Windows 10 1903
+     or later.
+
+     Common controls 6, for SetWindowSubclass and themed dialogs. -->
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <assemblyIdentity type="win32" name="Railjoiner" version="0.0.0.0"/>
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
+    </windowsSettings>
+  </application>
+  <dependency>
+    <dependentAssembly>
+      <assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls"
+                        version="6.0.0.0" processorArchitecture="*"
+                        publicKeyToken="6595b64144ccf1df" language="*"/>
+    </dependentAssembly>
+  </dependency>
+</assembly>

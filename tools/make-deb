@@ -1,0 +1,105 @@
+#!/bin/sh
+# make-deb - build/railjoiner_VERSION_ARCH.deb, from build/railjoiner.
+#
+#   make deb
+#
+# Needs dpkg-dev (dpkg-shlibdeps), which works out what the window needs
+# from the libraries it was linked with; building on the oldest system to
+# be supported keeps those as loose as they can be. WebKitGTK 6.0 means
+# Debian 13 or Ubuntu 24.04 and later.
+#
+# The maintainer is $MAINTAINER, else git's user.name and user.email.
+
+set -e
+top=$(cd "$(dirname "$0")/.." && pwd)
+cd "$top"
+
+version=$(tr -d ' \r\n' < VERSION)
+arch=$(dpkg --print-architecture)
+maintainer=${MAINTAINER:-"$(git config user.name) <$(git config user.email)>"}
+out=build/railjoiner_${version}_$arch.deb
+
+# dpkg-shlibdeps looks for the package's files under debian/PACKAGE.
+stage=build/deb
+root=$stage/debian/railjoiner
+umask 022
+rm -rf "$stage"
+mkdir -p "$root/DEBIAN"
+chmod 755 "$root"
+
+install -D -m 755 build/railjoiner "$root/usr/bin/railjoiner"
+strip --remove-section=.comment --remove-section=.note --strip-unneeded \
+  "$root/usr/bin/railjoiner"
+
+install -D -m 644 packaging/linux/railjoiner.desktop \
+  "$root/usr/share/applications/railjoiner.desktop"
+install -D -m 644 packaging/linux/railjoiner.xml \
+  "$root/usr/share/mime/packages/railjoiner.xml"
+for n in 16 24 32 48 64 128 256; do
+  install -D -m 644 "app/icon/railjoiner-$n.png" \
+    "$root/usr/share/icons/hicolor/${n}x$n/apps/railjoiner.png"
+done
+install -D -m 644 app/icon/railjoiner.svg \
+  "$root/usr/share/icons/hicolor/scalable/apps/railjoiner.svg"
+
+# The licences, in Debian's machine-readable copyright format: each text
+# indented a space, its blank lines a lone full stop.
+doc=$root/usr/share/doc/railjoiner
+mkdir -p "$doc"
+licence() { sed -e 's/[[:space:]]*$//' -e 's/^/ /' -e 's/^ $/ ./' "$1"; }
+{
+  echo "Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/"
+  echo "Upstream-Name: Railjoiner"
+  echo
+  echo "Files: *"
+  echo "Copyright: 2026 David Bridgham"
+  echo "License: MIT"
+  licence LICENSE
+  echo
+  echo "Files: third_party/chicken/*"
+  echo "Comment: CHICKEN Scheme's runtime, linked into /usr/bin/railjoiner"
+  echo "Copyright: 2007-2022 The CHICKEN Team; 2000-2007 Felix L. Winkelmann; and others below"
+  echo "License: BSD-3-clause"
+  licence third_party/chicken/LICENSE
+  echo
+  echo "Files: third_party/webview/*"
+  echo "Comment: webview, linked into /usr/bin/railjoiner"
+  echo "Copyright: 2017 Serge Zaitsev; and others"
+  echo "License: MIT"
+  licence third_party/webview/LICENSE
+} > "$doc/copyright"
+chmod 644 "$doc/copyright"
+{
+  echo "railjoiner ($version) unstable; urgency=low"
+  echo
+  echo "  * Railjoiner $version."
+  echo
+  echo " -- $maintainer  $(date -R)"
+} | gzip -9n > "$doc/changelog.Debian.gz"
+chmod 644 "$doc/changelog.Debian.gz"
+
+printf 'Source: railjoiner\n\nPackage: railjoiner\nArchitecture: %s\n' "$arch" > "$stage/debian/control"
+# On its own line, so that its failing stops the build: a pipe would hide it.
+depends=$(cd "$stage" && dpkg-shlibdeps -O debian/railjoiner/usr/bin/railjoiner)
+depends=${depends#shlibs:Depends=}
+[ -n "$depends" ] || { echo "make-deb: dpkg-shlibdeps found no dependencies" >&2; exit 1; }
+
+cat > "$root/DEBIAN/control" <<EOF
+Package: railjoiner
+Version: $version
+Architecture: $arch
+Maintainer: $maintainer
+Installed-Size: $(du -sk "$root/usr" | cut -f1)
+Depends: $depends
+Suggests: xtrkcad
+Section: graphics
+Priority: optional
+Description: model railroad CAD for modules and show layouts
+ Railjoiner designs model railroad modules, track and benchwork, and
+ plans show layouts from them, Free-moN first. It reads and writes
+ XTrackCAD's files, so people using XTrackCAD can take part, and
+ writes DXF for cutting benchwork.
+EOF
+
+dpkg-deb --root-owner-group -Zxz --build "$root" "$out" >/dev/null
+echo "$out"

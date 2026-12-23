@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs Railjoiner from a source tree. Build it first with `make app`; the
+# program is build/railjoiner, which needs nothing else to run.
+top=$(dirname "$(readlink -f "$0")")
+exec "$top/build/railjoiner" "$@"
