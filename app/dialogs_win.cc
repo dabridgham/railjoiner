@@ -246,12 +246,26 @@ extern "C" void rj_file_dialog(webview_t w, const char *id, int mode,
   webview_dispatch(w, open_dialog, p);
 }
 
+struct address {
+  webview_t w;
+  std::string id;
+  std::wstring url;
+};
+
+/* Once the call that asked has returned, as the dialog is: starting a browser
+ * may run messages, which must not call back into a call still going. */
+static void open_address(webview_t, void *arg) {
+  address *p = static_cast<address *>(arg);
+  HINSTANCE r = ShellExecuteW(static_cast<HWND>(webview_get_window(p->w)), L"open",
+                              p->url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+  webview_return(p->w, p->id.c_str(), 0, reinterpret_cast<INT_PTR>(r) > 32 ? "true" : "false");
+  delete p;
+}
+
 /* Opens a web address in the person's browser, and answers call id with
  * whether it could. */
-extern "C" void rj_open_address(webview_t w, const char *id, const char *address) {
-  HINSTANCE r = ShellExecuteW(static_cast<HWND>(webview_get_window(w)), L"open",
-                              widen(address).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-  webview_return(w, id, 0, reinterpret_cast<INT_PTR>(r) > 32 ? "true" : "false");
+extern "C" void rj_open_address(webview_t w, const char *id, const char *url) {
+  webview_dispatch(w, open_address, new address{w, id ? id : "", widen(url)});
 }
 
 extern "C" void rj_catch_close(webview_t w) {
@@ -301,6 +315,9 @@ extern "C" const char *rj_documents_folder(void) {
   CoTaskMemFree(w);
   return folder.empty() ? nullptr : folder.c_str();
 }
+
+/* For Linux's window managers; Windows knows a program by its file. */
+extern "C" void rj_name_program(void) {}
 
 /* So --version prints in the console it was typed in. A windowed program
    has no console; when its output goes nowhere, it borrows the parent's.

@@ -54,6 +54,7 @@
 (define rj-open-address (foreign-lambda void "rj_open_address" webview c-string c-string))
 (define rj-crash-page (foreign-lambda void "rj_crash_page" webview))
 (define rj-attach-console (foreign-lambda void "rj_attach_console"))
+(define rj-name-program (foreign-lambda void "rj_name_program"))
 (define rj-documents-folder (foreign-lambda c-string "rj_documents_folder"))
 (foreign-declare
   "void rj_file_dialog(webview_t, const char *, int, const char *, const char *);
@@ -63,6 +64,7 @@
    void rj_crash_page(webview_t);
    void rj_open_address(webview_t, const char *, const char *);
    void rj_attach_console(void);
+   void rj_name_program(void);
    const char *rj_documents_folder(void);")
 
 (define window #f)
@@ -153,6 +155,7 @@
 
 ;; webview passes arguments as a JSON array, which is the session's own format.
 (define (run file selftest #!optional shots)
+  (rj-name-program)
   (set! window (wv-create 0 #f))
   (wv-set-title window "Railjoiner")
   ;; The manual's pictures are taken larger, as most screens are.

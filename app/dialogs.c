@@ -216,6 +216,14 @@ void rj_press_close(webview_t w) {
   gtk_window_close(GTK_WINDOW(webview_get_window(w)));
 }
 
+/* Before the window is made: the name window managers know it by (WM_CLASS, or
+ * Wayland's app id), to give it the place and size the person has asked for,
+ * and its icon. As railjoiner.desktop's StartupWMClass. */
+void rj_name_program(void) {
+  g_set_prgname("railjoiner");
+  g_set_application_name("Railjoiner");
+}
+
 /* Windows' borrows its parent's console for --version; here output always
    has somewhere to go. */
 void rj_attach_console(void) {}

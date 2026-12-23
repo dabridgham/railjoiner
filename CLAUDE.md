@@ -87,7 +87,7 @@ records.
 - **Language:** Chicken Scheme 5.3 on Debian. Stay within what 5.3 and 5.4 share,
   because Homebrew ships 5.4.
 - **Platforms:** Linux and Windows 11; macOS later, not yet tried. Each
-  needs its own `rj_file_dialog`, `rj_catch_close`, `rj_farewell`, `rj_open_address` and `rj_crash_page`: `app/dialogs.c` is
+  needs its own `rj_file_dialog`, `rj_catch_close`, `rj_farewell`, `rj_open_address`, `rj_name_program` and `rj_crash_page`: `app/dialogs.c` is
   GTK, `app/dialogs_win.cc` Windows. On Windows the webview is WebView2,
   part of Windows 11; webview's own loader is used, so there is no
   WebView2Loader.dll. Its header comes from Microsoft's WebView2 SDK
@@ -125,6 +125,10 @@ records.
   system to be supported; WebKitGTK 6.0 means Debian 13 or Ubuntu 24.04
   and later. Suggests `xtrkcad`, whose parameter files are read where
   Debian puts them.
+- **The window opens at 1280 by 800** unless the window manager has been told
+  otherwise (the user's choice: Fluxbox remembers a place and size). It knows
+  the program as `railjoiner`, set by `rj_name_program` before the window is
+  made, as the desktop entry's `StartupWMClass` is.
 - **Bug reports** go to the repository's issues on GitHub.
 - **Icon:** a short piece of track on the diagonal, six ties in rainbow
   colours, steel rails and yellow rail joiners (the user's choice). At 16
