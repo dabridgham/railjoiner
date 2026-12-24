@@ -382,6 +382,36 @@
                   " ")
                  (cdr src))))))
 
+;; A DRAW record as one for each shape in it, a list of records, the first
+;; under its own index. XTrackCAD keeps one shape to a DRAW: of several in one
+;; whose origin is 0,0 it moves and turns only the first. An empty one is
+;; dropped. Any other record is left whole.
+(define (one-shape-each record new-index!)
+  (cond
+   ((or (null? record) (not (equal? (tag-of (car record)) "DRAW"))
+        (pair? (keep (lambda (l) (member (tag-of l) '("SUBSEGS" "SUBSEND"))) record)))
+    (list record))
+   (else
+    (let* ((f (raw-fields (car record)))
+           (body (keep (lambda (l) (not (member (tag-of l) '("END$SEGS" "END")))) (cdr record)))
+           (end (last-of record))
+           ;; A shape's line starts with its letter; a polygon's points follow it.
+           (starts? (lambda (l) (let ((t (tag-of l)))
+                                  (and (> (string-length t) 0) (char-alphabetic? (string-ref t 0))))))
+           (shapes (let loop ((l body) (out '()))
+                     (cond ((null? l) (reverse (map reverse out)))
+                           ((or (null? out) (starts? (car l))) (loop (cdr l) (cons (list (car l)) out)))
+                           (else (loop (cdr l) (cons (cons (car l) (car out)) (cdr out))))))))
+      (let loop ((l shapes) (header (car record)) (out '()))
+        (if (null? l)
+            (reverse out)
+            (loop (cdr l)
+                  (if (null? (cdr l))
+                      header
+                      (string-intersperse
+                       (with-fields f (list (cons 1 (number->string (new-index!))))) " "))
+                  (cons (append (list header) (car l) (list end)) out))))))))
+
 ;; A closed outline drawn as table edges.
 (define (outline-record index layer pts)
   (append
@@ -514,6 +544,7 @@
            ;; Records not understood keep their indexes, and no other has them.
            (next (largest (append (if kept-header (other-ids m) '()) (if own-ids (cons 0 ids) '(0)))))
            (new-index! (lambda () (set! next (+ next 1)) next))
+           (fresh-drawing (lambda (r) (mapcat fresh (one-shape-each r new-index!))))
            (indexes (map (lambda (i) (if own-ids (value i 'id) (new-index!))) items))
            (index-of (lambda (id)
                        (let loop ((is items) (ns indexes))
@@ -537,7 +568,7 @@
                   ((drawing)
                    (if (and verbatim (not (and outlined (drawing-has-edges? item))))
                        (verbatim-record item index (lambda (n) #f) #f)
-                       (fresh (or (drawing-record new index (layer-of item) place outlined) '()))))
+                       (fresh-drawing (or (drawing-record new index (layer-of item) place outlined) '()))))
                   ((signal)
                    (if verbatim
                        (verbatim-record item index (lambda (n) #f) #f)
@@ -573,7 +604,7 @@
                                     (or placed '()))))))
            (outlines (if outlined
                          (mapcat (lambda (o)
-                                   (if (pair? o) (fresh (outline-record (new-index!) 0 (map (car place) o))) '()))
+                                   (if (pair? o) (fresh-drawing (outline-record (new-index!) 0 (map (car place) o))) '()))
                                  (section-shapes m))
                          '()))
            (others (if placed '() (concat other-recs)))
@@ -766,10 +797,11 @@
              (lambda (pl)
                (let* ((p (car pl)) (m (cadr pl)) (layer (layer-of p)) (place (caddr pl))
                       (outlines (keep pair? (section-shapes m)))
+                      (apart (lambda (r) (concat (one-shape-each r new-index!))))
                       (label (keep (lambda (l) (equal? (car l) (value p 'instance))) labels)))
                  (append
-                  (mapcat (lambda (o) (outline-record (new-index!) layer (map (car place) o))) outlines)
-                  (mapcat (lambda (d) (or (drawing-record (modern-item d (source-version m)) (new-index!) layer place (pair? outlines)) '()))
+                  (mapcat (lambda (o) (apart (outline-record (new-index!) layer (map (car place) o)))) outlines)
+                  (mapcat (lambda (d) (apart (or (drawing-record (modern-item d (source-version m)) (new-index!) layer place (pair? outlines)) '())))
                           (section-items m '(drawing)))
                   (mapcat (lambda (d) (or (signal-record (modern-item d (source-version m)) (new-index!) layer place) '()))
                           (section-items m '(signal)))
@@ -781,10 +813,13 @@
                  (mapcat (lambda (st)
                            (if (eq? (car st) 'construction)
                                '()
-                               (lines-record (new-index!) 0
-                                             (map (lambda (q) (list (+ (car q) (car shift)) (+ (cadr q) (cadr shift))))
-                                                  (cadr st))
-                                             (eq? (car st) 'boundary))))
+                               (concat
+                                (one-shape-each
+                                 (lines-record (new-index!) 0
+                                               (map (lambda (q) (list (+ (car q) (car shift)) (+ (cadr q) (cadr shift))))
+                                                    (cadr st))
+                                               (eq? (car st) 'boundary))
+                                 new-index!))))
                          strokes)
                  (mapcat (lambda (l)
                            (let ((at (args l 'pos)))

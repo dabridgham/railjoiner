@@ -241,6 +241,9 @@ A layout is exported as an `.xtc`, as XTrackCAD 5.2 writes VERSION 12:
   owner beneath, are a `Z` text along its largest section.
 - Venue walls are `L3` lines, a boundary dashed (line type 1); its labels are
   text. `Z` sizes are in points, 72 to the inch at full size.
+- Each `DRAW` holds one shape, as XTrackCAD's own do. It reads one holding
+  several, but when the origin is 0,0 it moves and turns only the first,
+  leaving the rest where they were.
 
 XTrackCAD 5.3 opens the result with no complaint. To look at an export without
 a window on the screen, run it under `xvfb-run` with `HOME` set to a scratch

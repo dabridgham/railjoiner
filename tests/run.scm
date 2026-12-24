@@ -5833,6 +5833,35 @@
                        (temp "bends-turned.xtc"))
     (check "and turned in a layout" (sweeps (temp "bends-turned.xtc")) want)))
 
+;; Each DRAW holds one shape: of several, XTrackCAD moves only the first. A
+;; module's outline, its drawings and fills, and a venue's walls are all so, and
+;; no two records share an index.
+(let* ((m (fill-at (add-rectangle (new-module "Sheds" 48.0 24.0) 10.0 4.0 14.0 8.0 'drawing "#aa0000") 12.0 6.0 "#c0c0c0"))
+       (heads (lambda (lines)
+                (keep (lambda (f) (and (> (length f) 7) (string->number (cadr f)) (not (string=? (car f) "LAYERS"))))
+                      (keep pair? (map (lambda (l) (if (and (> (string-length l) 0) (char-alphabetic? (string-ref l 0)))
+                                                       (string-split l) '()))
+                                       lines)))))
+       (most (lambda (lines)
+               ;; The most shapes any one DRAW holds.
+               (let loop ((l lines) (in #f) (n 0) (best 0))
+                 (cond ((null? l) best)
+                       ((and (> (string-length (car l)) 5) (string=? (substring (car l) 0 5) "DRAW ")) (loop (cdr l) #t 0 best))
+                       ((and in (substring-index "END$SEGS" (car l))) (loop (cdr l) #f 0 (max n best)))
+                       ((and in (char-alphabetic? (string-ref (car (string-split (car l))) 0))) (loop (cdr l) #t (+ n 1) best))
+                       (else (loop (cdr l) in n best))))))
+       (distinct? (lambda (lines) (let ((ids (map cadr (heads lines))))
+                                    (= (length ids) (length (let loop ((l ids) (out '())) (cond ((null? l) out) ((member (car l) out) (loop (cdr l) out)) (else (loop (cdr l) (cons (car l) out))))))))))
+       (alone (module->xtc m))
+       (l (layout-add-module (layout-add-module (make-layout "L") m "A" 0.0 0.0 0.0) m "B" 100.0 0.0 30.0))
+       (l (layout-set-venue l (load-document (fixture "sample.rjv"))))
+       (together (layout->xtc l)))
+  (check "a module's drawings hold a shape each" (most alone) 1)
+  (check "the outline's four lines, the shed's and its fill" (length (heads alone)) 9)
+  (check "its records have an index each" (distinct? alone) #t)
+  (check "a layout's drawings hold a shape each" (most together) 1)
+  (check "and an index each" (distinct? together) #t))
+
 ;;; --- summary --------------------------------------------------------------
 
 (delete-directory temp-dir #t)
