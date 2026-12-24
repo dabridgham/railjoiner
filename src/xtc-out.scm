@@ -100,6 +100,20 @@
                        (nums (car p) (cadr p) a) " " (end-tail item n e))
                       out))))))
 
+;; A curve's end lines in the order XTrackCAD needs: a CURVE keeps no sweep, so
+;; it is taken clockwise from the first end to the second. The first end then
+;; faces back along that sweep, a quarter turn less than its bearing from the
+;; centre. Curves drawn here list their ends the other way round, and those
+;; would show as the rest of the circle.
+(define (clockwise-ends item lines)
+  (let ((es (entries item 'end)) (c (args item 'center)))
+    (if (not (= (length es) 2))
+        lines
+        (let* ((p (args (car es) 'pos))
+               (from-centre (/ (* 180.0 (atan (- (car p) (car c)) (- (cadr p) (cadr c)))) pi))
+               (off (wrap360 (- (value (car es) 'angle) from-centre))))
+          (if (< off 180.0) (reverse lines) lines)))))
+
 ;;; --- track ----------------------------------------------------------------
 
 ;; The scale of the module being written, for items that do not say.
@@ -135,7 +149,8 @@
         (cdr (args item 'xtc-source))))
 
 (define (track-record item index layer place links)
-  (let* ((ends (end-lines item place links))
+  (let* ((ends (let ((l (end-lines item place links)))
+                 (if (eq? (car item) 'curve) (clockwise-ends item l) l)))
          (pt (car place)) (turn (cdr place))
          (src (args item 'xtc-source)))
     (append

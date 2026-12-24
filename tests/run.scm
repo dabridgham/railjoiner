@@ -5795,6 +5795,44 @@
   (set-file-permissions! p #o644)
   (write-settings '()))
 
+;; XTrackCAD takes a curve clockwise from its first end to its second, so track
+;; drawn either way goes out in that order, in a module and turned in a layout.
+(let ((s (make-session)))
+  (define (sweeps path)
+    ;; Each curve's bearing from its centre at each end: how far clockwise from
+    ;; the first to the second, and how the first end faces against its bearing.
+    (define (wrap a) (- a (* 360.0 (floor (/ a 360.0)))))
+    (let loop ((l (call-with-input-file path read-lines)) (out '()))
+      (cond ((null? l) (reverse out))
+            ((and (> (string-length (car l)) 6) (string=? (substring (car l) 0 6) "CURVE "))
+             (let* ((f (string-split (car l)))
+                    (cx (string->number (list-ref f 8))) (cy (string->number (list-ref f 9)))
+                    (end (lambda (line)
+                           (let* ((g (string-split line))
+                                  (g (map string->number (if (string=? (car g) "T4") (cddr g) (cdr g)))))
+                             (cons (wrap (/ (* 180.0 (atan (- (car g) cx) (- (cadr g) cy))) 3.141592653589793))
+                                   (caddr g)))))
+                    (a (end (cadr l))) (b (end (caddr l))))
+               (loop (cdddr l)
+                     (cons (list (inexact->exact (round (wrap (- (car b) (car a)))))
+                                 (inexact->exact (round (wrap (- (cdr a) (car a)))))
+                                 (inexact->exact (round (wrap (- (cdr b) (car b))))))
+                           out))))
+            (else (loop (cdr l) out)))))
+  (rpc s "new" "Bends")
+  (for-each (lambda (l) (rpc s "add-arc" (near-point (list (car l) (cadr l))) (near-point (list (caddr l) (cadr l)))
+                             (/ (+ (car l) (caddr l)) 2.0) (cadddr l) "track"))
+            ;; Quarter circles, bulging up and down, each drawn both ways.
+            (let ((bulge (* 10.0 (- (sqrt 2.0) 1.0))))
+              (list (list 0.0 0.0 20.0 bulge) (list 20.0 30.0 0.0 (+ 30.0 bulge))
+                    (list 0.0 60.0 20.0 (- 60.0 bulge)) (list 20.0 90.0 0.0 (- 90.0 bulge)))))
+  (rpc s "export-xtc" (temp "bends") #t)
+  (let ((want '((90 270 90) (90 270 90) (90 270 90) (90 270 90))))
+    (check "curves run clockwise from their first end" (sweeps (temp "bends.xtc")) want)
+    (export-layout-xtc (layout-add-module (make-layout "L") (session-doc s) "M" 7.0 -3.0 130.0)
+                       (temp "bends-turned.xtc"))
+    (check "and turned in a layout" (sweeps (temp "bends-turned.xtc")) want)))
+
 ;;; --- summary --------------------------------------------------------------
 
 (delete-directory temp-dir #t)

@@ -93,7 +93,9 @@ Most objects are a header line, then indented lines, closed by `END$SEGS`.
 `SIGNAL index layer scale visible x y angle heads "name"` differ.
 
 Turnout and `DRAW` geometry is in local coordinates: rotate clockwise by the
-angle, then add the origin. `CURVE` stores no sweep, so it comes from the two ends.
+angle, then add the origin. `CURVE` stores no sweep: it runs clockwise from the
+first end to the second, so their order matters. Swapped, XTrackCAD draws the
+rest of the circle.
 
 ## Indented lines
 
